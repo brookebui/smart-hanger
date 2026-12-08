@@ -33,13 +33,29 @@ export const recommendations: Record<DressCode, OutfitRecommendation[]> = {
 };
 
 export interface SmartHangerService {
-  locateHanger(hangerId: string): Promise<void>;
+  locateHanger(hangerId: string): Promise<'sent' | 'demo'>;
 }
+
+const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, '');
 
 export const smartHanger: SmartHangerService = {
   async locateHanger(hangerId) {
-    if (!Object.values(recommendations).flat().some((outfit) => outfit.hangerId === hangerId)) {
-      throw new Error('Unknown hanger');
+    if (!backendUrl) return 'demo';
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const response = await fetch(`${backendUrl}/api/hangers/flash`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hangerId }),
+        signal: controller.signal,
+      });
+      const result = await response.json();
+      if (response.ok && result?.ok === true) return 'sent';
+      throw new Error(typeof result?.error === 'string' ? result.error : 'The display command failed.');
+    } finally {
+      clearTimeout(timeout);
     }
   },
 };

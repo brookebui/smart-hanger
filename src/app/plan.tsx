@@ -1,27 +1,14 @@
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Action, OutfitPhotos } from '../outfit-controls';
 import { useOutfitPlan } from '../outfit-plan';
-import { smartHanger, today, type OutfitRecommendation } from '../smart-hanger';
+import { today } from '../smart-hanger';
 import { colors, layout } from '../theme';
 import { describeOutfit } from '../wardrobe';
 
 export default function Plan() {
-  const { chosen } = useOutfitPlan();
-  const [status, setStatus] = useState<{ outfit: OutfitRecommendation; message: string }>();
-
-  async function locate(outfit: OutfitRecommendation, hangerId: string) {
-    try {
-      await smartHanger.locateHanger(hangerId);
-      setStatus({ outfit, message: `Demo: ${hangerId} would light up.` });
-    } catch {
-      setStatus({ outfit, message: 'Could not locate the hanger. Try again.' });
-    }
-  }
-
-  const hangerId = chosen?.hangerId;
+  const { chosen, flash, flashStatus } = useOutfitPlan();
   return (
     <SafeAreaView style={layout.safe} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={layout.page}>
@@ -34,8 +21,9 @@ export default function Plan() {
               <Text style={styles.title}>{chosen.name}</Text>
               <OutfitPhotos items={chosen.items} />
               <Text style={layout.supporting}>{describeOutfit(chosen.items)}</Text>
-              {hangerId && <Action label="Find on hanger" onPress={() => void locate(chosen, hangerId)} />}
-              {status && status.outfit === chosen && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{status.message}</Text>}
+              {chosen.hangerId && !flashStatus?.pending && <Action label="Find on hanger" onPress={() => void flash(chosen)} />}
+              {flashStatus && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{flashStatus.message}</Text>}
+              {!chosen.hangerId && <Text style={layout.supporting}>This outfit has no assigned hanger.</Text>}
             </>
           ) : <Text style={layout.supporting}>Choose an outfit to add it to your plan.</Text>}
         </View>

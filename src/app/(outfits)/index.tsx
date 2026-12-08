@@ -2,14 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Action, OutfitPhotos } from '../outfit-controls';
-import { useOutfitPlan } from '../outfit-plan';
-import { dressCodes, recommendations, today, type DressCode, type OutfitRecommendation } from '../smart-hanger';
-import { colors, layout } from '../theme';
-import { describeOutfit, wardrobe } from '../wardrobe';
+import { Action, OutfitPhotos } from '../../outfit-controls';
+import { OutfitPicker } from '../../outfit-picker';
+import { isSameOutfit, useOutfitPlan } from '../../outfit-plan';
+import { dressCodes, recommendations, today, type DressCode, type OutfitRecommendation } from '../../smart-hanger';
+import { colors, layout } from '../../theme';
+import { describeOutfit } from '../../wardrobe';
 
 type OutfitDraft = {
   id: string;
@@ -22,7 +23,7 @@ export default function DayAtAGlance() {
   const [dressCode, setDressCode] = useState<DressCode>('Business Casual');
   const [edits, setEdits] = useState<Record<string, OutfitRecommendation>>({});
   const [draft, setDraft] = useState<OutfitDraft>();
-  const { chosen, choose } = useOutfitPlan();
+  const { chosen, flash, setReview } = useOutfitPlan();
   const custom = edits[`custom-${dressCode}`];
   const suggestions = recommendations[dressCode].map((outfit) => edits[outfit.id] ?? outfit);
   const outfits = custom ? [...suggestions, custom] : suggestions;
@@ -78,7 +79,7 @@ export default function DayAtAGlance() {
 
         <View style={styles.cards}>
           {outfits.map((outfit) => {
-            const isChosen = chosen?.id === outfit.id && chosen.items === outfit.items;
+            const isChosen = isSameOutfit(chosen, outfit);
             const highlighted = isChosen || outfit.saved;
             const badge = isChosen ? 'Planned' : outfit.saved ? 'Saved' : 'Suggested';
             return (
@@ -93,8 +94,13 @@ export default function DayAtAGlance() {
                 </View>
                 <View style={styles.actions}>
                   <Action label={isChosen ? 'View plan' : 'Wear this'} onPress={() => {
-                    choose(outfit);
-                    router.navigate('/plan');
+                    if (isChosen) {
+                      router.navigate('/plan');
+                      return;
+                    }
+                    setReview({ outfit, dressCode });
+                    void flash(outfit);
+                    router.push('/details');
                   }} />
                   <Action label="Modify" secondary onPress={() => setDraft({ ...outfit, original: outfit })} />
                 </View>
@@ -104,35 +110,15 @@ export default function DayAtAGlance() {
         </View>
       </ScrollView>
 
-      <Modal visible={Boolean(draft)} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setDraft(undefined)}>
-        <SafeAreaView style={layout.safe}>
-          <ScrollView contentContainerStyle={layout.page}>
-            <Text accessibilityRole="header" style={layout.heading}>{draft?.original ? 'Modify outfit' : 'Create my own'}</Text>
-            <Text style={layout.supporting}>Choose three pieces from your closet. {draft?.items.length ?? 0} of 3 selected.</Text>
-            <View style={styles.picker}>
-              {Object.entries(wardrobe).map(([id, item]) => {
-                const selected = draft?.items.includes(id) ?? false;
-                const disabled = !selected && draft?.items.length === 3;
-                return (
-                  <Pressable key={id} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} style={[styles.pickItem, selected && styles.pickSelected, disabled && styles.pickDisabled]} onPress={() => {
-                    setDraft((previous) => previous && ({
-                      ...previous,
-                      items: selected ? previous.items.filter((entry) => entry !== id) : [...previous.items, id],
-                    }));
-                  }}>
-                    <Image source={item.image} style={styles.pickPhoto} />
-                    <Text style={styles.pickLabel}>{item.name}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <View style={styles.actions}>
-              <Action label="Cancel" secondary onPress={() => setDraft(undefined)} />
-              {draft?.items.length === 3 && <Action label="Save outfit" onPress={saveOutfit} />}
-            </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+      <OutfitPicker
+        visible={Boolean(draft)}
+        title={draft?.original ? 'Modify outfit' : 'Create my own'}
+        items={draft?.items ?? []}
+        submitLabel="Save outfit"
+        onChange={(items) => setDraft((previous) => previous && { ...previous, items })}
+        onCancel={() => setDraft(undefined)}
+        onApply={saveOutfit}
+      />
     </SafeAreaView>
   );
 }
@@ -163,10 +149,4 @@ const styles = StyleSheet.create({
   cardBody: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   itemNames: { flexGrow: 1, flexBasis: 105, color: colors.muted, fontSize: 14, lineHeight: 19 },
   actions: { flexDirection: 'row', gap: 8 },
-  picker: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pickItem: { width: '30%', flexGrow: 1, padding: 6, gap: 6, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 2, borderColor: colors.surface },
-  pickSelected: { borderColor: colors.blue },
-  pickDisabled: { opacity: 0.55 },
-  pickPhoto: { width: '100%', aspectRatio: 1, borderRadius: 8 },
-  pickLabel: { color: colors.ink, textAlign: 'center', fontSize: 12, fontWeight: '600' },
 });
