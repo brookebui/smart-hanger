@@ -38,19 +38,19 @@ export function OutfitPlanProvider({ children }: { children: ReactNode }) {
     pending.current.add(outfit);
     setStatuses((previous) => ({
       ...previous,
-      [outfit.id]: { outfit, pending: true, message: 'Sending display command…' },
+      [outfit.id]: { outfit, pending: true, message: 'Sending signal to the hanger…' },
     }));
 
     let message;
     try {
       const result = await smartHanger.locateHanger(outfit.hangerId);
       message = result === 'demo'
-        ? `Demo: the display at ${outfit.hangerId} would flash.`
-        : `Flash command accepted for ${outfit.hangerId}.`;
+        ? `Demo: the light on ${outfit.hangerId} would flash.`
+        : `Light signal sent to ${outfit.hangerId}.`;
     } catch (error) {
       message = error instanceof Error && error.name === 'Error'
         ? error.message
-        : 'Could not contact the display. Check the connection and try again.';
+        : 'Could not contact the hanger. Check the connection and try again.';
     } finally {
       pending.current.delete(outfit);
     }

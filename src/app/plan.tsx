@@ -66,7 +66,7 @@ export default function Plan() {
                     <View style={styles.actions}>
                       {outfit.hangerId && (
                         <Action
-                          label={flashStatus?.pending ? 'Finding…' : 'Find hanger'}
+                          label={flashStatus?.pending ? 'Finding…' : 'Find a piece'}
                           secondary
                           disabled={flashStatus?.pending}
                           onPress={() => void flash(outfit)}
@@ -77,7 +77,7 @@ export default function Plan() {
                     {flashStatus && !flashStatus.pending && (
                       <Text accessibilityLiveRegion="polite" style={styles.status}>{flashStatus.message}</Text>
                     )}
-                    {!outfit.hangerId && <Text style={styles.status}>No hanger assigned</Text>}
+                    {!outfit.hangerId && <Text style={styles.status}>Hanger light unavailable</Text>}
                   </View>
                 );
               })}

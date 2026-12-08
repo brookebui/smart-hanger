@@ -13,31 +13,31 @@ import { colors, layout } from '../../theme';
 import { wardrobe } from '../../wardrobe';
 
 const pairingNotes: Record<string, string> = {
-  A: 'The navy blazer adds structure for the career fair. The white Oxford and grey trousers keep the palette simple.',
-  B: 'The cream sweater gives the outfit a softer look. Black trousers and brown loafers dress up the knit for the career fair.',
-  C: 'The blue shirt and navy chinos create a coordinated base. White sneakers keep the look relaxed and comfortable for walking the fair.',
-  D: 'The cream sweater adds warmth, navy chinos give the knit some structure, and white sneakers keep the combination casual.',
-  E: 'The blue shirt adds color to the black trousers, while brown loafers bring a dressier finish to the smart casual look.',
-  F: 'The white Oxford brightens the navy blazer and black trousers. The tailored pieces give the outfit a formal look for the fair.',
-  G: 'The navy blazer and grey trousers give the outfit a tailored shape. Brown loafers add a warm tone to the cool-colored separates.',
+  A: 'The tailored blazer adds structure, while the white Oxford and grey trousers keep the palette simple.',
+  B: 'Black trousers and brown loafers dress up the soft cream knit.',
+  C: 'The blue shirt and navy chinos coordinate, and sneakers keep the look relaxed for the fair.',
+  D: 'The warm knit works with structured chinos and casual sneakers.',
+  E: 'The blue shirt brings color to black trousers, and brown loafers give the look a dressier finish.',
+  F: 'The white Oxford brightens the dark tailored pieces for a formal look.',
+  G: 'Brown loafers warm up the cool tones of the tailored blazer and trousers.',
 };
 
 const garmentNotes: Record<string, string> = {
-  'grey-crewneck': 'A soft, neutral knit for a chilly day.',
-  'olive-overshirt': 'A relaxed layer that adds muted color.',
-  'black-jeans': 'A dark denim base with a casual finish.',
-  'wide-leg-khakis': 'A light neutral with a relaxed silhouette.',
-  'denim-jacket': 'A casual outer layer with a structured shape.',
-  'rust-cardigan': 'A warm knit that adds an earthy accent.',
-  blazer: 'A tailored layer that adds structure.',
-  oxford: 'A crisp collared shirt that brightens the outfit.',
-  'grey-trousers': 'A neutral tailored base for darker layers.',
-  sweater: 'A warm knit in a soft neutral.',
-  'black-trousers': 'A dark tailored base that anchors lighter pieces.',
-  loafers: 'A dressier shoe in a warm brown tone.',
-  'blue-shirt': 'A collared top that brings color to the outfit.',
-  chinos: 'A casual trouser with a clean shape.',
-  sneakers: 'A casual, comfortable shoe for walking.',
+  'grey-crewneck': 'Soft knit',
+  'olive-overshirt': 'Light layer',
+  'black-jeans': 'Dark denim',
+  'wide-leg-khakis': 'Relaxed fit',
+  'denim-jacket': 'Structured layer',
+  'rust-cardigan': 'Warm knit',
+  blazer: 'Tailored layer',
+  oxford: 'Crisp collar',
+  'grey-trousers': 'Tailored fit',
+  sweater: 'Soft knit',
+  'black-trousers': 'Tailored fit',
+  loafers: 'Dressy shoe',
+  'blue-shirt': 'Collared top',
+  chinos: 'Smart casual',
+  sneakers: 'Casual shoe',
 };
 
 function describePairing(items: string[]) {
@@ -69,15 +69,15 @@ export default function OutfitDetails() {
   const { review } = useOutfitPlan();
   return (
     <SafeAreaView style={layout.safe} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={layout.page}>
+      <View style={[layout.page, styles.topBar]}>
         <Pressable accessibilityRole="button" onPress={goBack} style={styles.back}>
           <Ionicons name="chevron-back" size={20} color={colors.blue} />
           <Text style={styles.backLabel}>Back</Text>
         </Pressable>
-        {review ? <Review outfit={review.outfit} dressCode={review.dressCode} /> : (
-          <Text style={layout.supporting}>Choose an outfit to see its details.</Text>
-        )}
-      </ScrollView>
+      </View>
+      {review ? <Review outfit={review.outfit} dressCode={review.dressCode} /> : (
+        <Text style={[layout.page, layout.supporting]}>Choose an outfit to see its details.</Text>
+      )}
     </SafeAreaView>
   );
 }
@@ -103,63 +103,93 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
 
   return (
     <>
-      <View style={styles.heading}>
-        <Text style={layout.supporting}>{today.event.name} · {today.event.time}</Text>
-        <Text accessibilityRole="header" style={layout.heading}>{outfit.name}</Text>
-        <Text style={layout.supporting}>{dressCode}</Text>
-      </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={[layout.page, styles.content]}>
+        <View style={styles.heading}>
+          <View style={styles.event}>
+            <Ionicons name="calendar-outline" size={15} color={colors.muted} />
+            <Text style={styles.eventText}>{today.event.name} · {today.event.time}</Text>
+          </View>
+          <View style={styles.titleRow}>
+            <Text accessibilityRole="header" style={layout.heading}>{outfit.name}</Text>
+            <Text style={styles.dressCode}>{dressCode}</Text>
+          </View>
+        </View>
 
-      <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.title}>Clothing details</Text>
-        {outfit.items.map((id) => (
-          <View key={id} style={styles.garment}>
-            <Image source={wardrobe[id].image} style={styles.photo} />
-            <View style={styles.garmentCopy}>
+        <View style={styles.garments}>
+          {outfit.items.map((id) => (
+            <View key={id} style={styles.garment}>
+              <View style={styles.photoFrame}>
+                <Image source={wardrobe[id].image} resizeMode="contain" style={styles.photo} />
+              </View>
               <Text style={styles.garmentName}>{wardrobe[id].name}</Text>
-              <Text style={layout.supporting}>{garmentNotes[id]}</Text>
+              <Text style={styles.garmentNote}>{garmentNotes[id]}</Text>
+            </View>
+          ))}
+        </View>
+
+        {(pairingNote || coldWeather) && (
+          <View style={styles.card}>
+            {pairingNote && (
+              <View style={styles.infoRow}>
+                <Ionicons name="sparkles-outline" size={20} color={colors.blue} />
+                <View style={styles.infoCopy}>
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>Why it works</Text>
+                  <Text style={styles.supporting}>{pairingNote}</Text>
+                </View>
+              </View>
+            )}
+            {coldWeather && (
+              <View style={styles.infoRow}>
+                <Ionicons name="thermometer-outline" size={20} color={colors.blue} />
+                <Text style={[styles.supporting, styles.infoCopy]}>
+                  Feels like {weather.feelsLike}°F · {layer ? 'Bring your layer for the trip.' : 'Consider adding an outer layer.'}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        <View style={[styles.card, outfit.hangerId && styles.hanger]}>
+          <View style={styles.infoRow}>
+            <Ionicons name="bulb-outline" size={20} color={colors.blue} />
+            <View style={styles.infoCopy}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{outfit.hangerId ? 'Find a piece' : 'Hanger light unavailable'}</Text>
+              {outfit.hangerId && <Text style={styles.supporting}>Each piece has its own hanger. Look for the light on {outfit.hangerId}.</Text>}
             </View>
           </View>
-        ))}
-      </View>
-
-      {(pairingNote || coldWeather) && (
-        <View style={styles.card}>
-          <Text accessibilityRole="header" style={styles.title}>Why this works</Text>
-          {pairingNote && <Text style={layout.supporting}>{pairingNote}</Text>}
-          {coldWeather && (
-            <Text style={layout.supporting}>
-              {layer
-                ? `It feels like ${weather.feelsLike}°F outside. The ${layer.name.toLowerCase()} adds a layer for the trip.`
-                : `It feels like ${weather.feelsLike}°F outside. Consider adding an outer layer for the trip.`}
-            </Text>
+          {outfit.hangerId && (
+            <Action
+              label={status?.pending ? 'Sending signal…' : 'Light up a hanger'}
+              disabled={status?.pending}
+              onPress={() => void flash(outfit)}
+            />
           )}
+          {status && !status.pending && <Text accessibilityLiveRegion="polite" style={styles.supporting}>{status.message}</Text>}
         </View>
-      )}
+      </ScrollView>
 
-      <View style={[styles.card, outfit.hangerId && styles.hanger]}>
-        <Text accessibilityRole="header" style={styles.title}>Find your outfit</Text>
-        {outfit.hangerId ? (
-          <>
-            <Text style={layout.supporting}>{outfit.hangerId} should light up so you can spot it in your closet.</Text>
-            {!status?.pending && <Action label="Light up hanger" onPress={() => void flash(outfit)} />}
-            {status && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{status.message}</Text>}
-          </>
-        ) : <Text style={layout.supporting}>No hanger assigned to this outfit.</Text>}
-      </View>
-
-      {planError && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{planError}</Text>}
-      {saved && <Text accessibilityLiveRegion="polite" style={styles.garmentName}>Saved to Plan</Text>}
-      <View style={styles.actions}>
-        <Action label="Edit outfit" secondary disabled={saving} onPress={() => setDraft(outfit.items)} />
-        {saved && <Action label="View Plan" onPress={() => router.navigate('/plan')} />}
-        {planStatus === 'error' && <Action label="Try again" onPress={reloadPlan} />}
-        {!saved && planStatus !== 'error' && (
-          <Action
-            label={saving ? 'Saving…' : planStatus === 'loading' ? 'Loading plan…' : 'Confirm outfit'}
-            disabled={saving || planStatus === 'loading'}
-            onPress={() => void choose(outfit, dressCode)}
-          />
-        )}
+      <View style={styles.footer}>
+        <View style={[layout.page, styles.footerContent]}>
+          {planError && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{planError}</Text>}
+          {saved && (
+            <View style={styles.saved}>
+              <Ionicons name="checkmark-circle" size={17} color="#14683C" />
+              <Text accessibilityLiveRegion="polite" style={styles.savedText}>Saved to Plan</Text>
+            </View>
+          )}
+          <View style={styles.actions}>
+            <Action label="Edit outfit" secondary disabled={saving} onPress={() => setDraft(outfit.items)} />
+            {saved && <Action label="View Plan" onPress={() => router.navigate('/plan')} />}
+            {planStatus === 'error' && <Action label="Try again" onPress={reloadPlan} />}
+            {!saved && planStatus !== 'error' && (
+              <Action
+                label={saving ? 'Saving…' : planStatus === 'loading' ? 'Loading plan…' : 'Confirm outfit'}
+                disabled={saving || planStatus === 'loading'}
+                onPress={() => void choose(outfit, dressCode)}
+              />
+            )}
+          </View>
+        </View>
       </View>
 
       <OutfitPicker
@@ -176,15 +206,34 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
 }
 
 const styles = StyleSheet.create({
+  topBar: { paddingTop: 4, paddingBottom: 0 },
   back: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 4 },
   backLabel: { color: colors.blue, fontSize: 15, fontWeight: '700' },
+  scroll: { flex: 1 },
+  content: { gap: 12, paddingTop: 0, paddingBottom: 14 },
   heading: { gap: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: 24, padding: 16, gap: 12 },
+  event: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  eventText: { flexShrink: 1, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 10, rowGap: 4 },
+  dressCode: {
+    color: '#0054AA', backgroundColor: colors.paleBlue, borderRadius: 14, overflow: 'hidden',
+    paddingHorizontal: 9, paddingVertical: 5, fontSize: 12, fontWeight: '700',
+  },
+  garments: { flexDirection: 'row', gap: 7 },
+  garment: { flex: 1, minWidth: 0, gap: 4, backgroundColor: colors.surface, borderRadius: 16, padding: 7 },
+  photoFrame: { height: 88, alignItems: 'center', justifyContent: 'center' },
+  photo: { width: '100%', maxWidth: 104, height: '100%' },
+  garmentName: { color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  garmentNote: { color: colors.muted, fontSize: 11, lineHeight: 15 },
+  card: { backgroundColor: colors.surface, borderRadius: 20, padding: 14, gap: 10 },
   hanger: { backgroundColor: colors.paleBlue },
-  title: { color: colors.ink, fontSize: 19, fontWeight: '800' },
-  garment: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  photo: { width: 64, height: 64, borderRadius: 12, backgroundColor: colors.neutral },
-  garmentCopy: { flex: 1, gap: 2 },
-  garmentName: { color: colors.ink, fontSize: 15, fontWeight: '700' },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  infoCopy: { flex: 1, gap: 2 },
+  sectionTitle: { color: colors.ink, fontSize: 15, fontWeight: '800' },
+  supporting: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  footer: { backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.neutral },
+  footerContent: { gap: 8, paddingTop: 10, paddingBottom: 10 },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  savedText: { color: '#14683C', fontSize: 13, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 8 },
 });
