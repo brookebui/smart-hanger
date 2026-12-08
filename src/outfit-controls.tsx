@@ -3,14 +3,15 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from './theme';
 import { wardrobe } from './wardrobe';
 
-export function Action({ label, onPress, secondary = false }: {
+export function Action({ label, onPress, secondary = false, disabled = false }: {
   label: string;
   onPress: () => void;
   secondary?: boolean;
+  disabled?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
-      styles.button, secondary && styles.secondary, pressed && styles.pressed,
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [
+      styles.button, secondary && styles.secondary, (pressed || disabled) && styles.pressed,
     ]}>
       <Text style={[styles.label, secondary && styles.secondaryLabel]}>{label}</Text>
     </Pressable>

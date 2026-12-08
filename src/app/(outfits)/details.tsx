@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCurrentWeather } from '../../current-weather';
 import { Action } from '../../outfit-controls';
 import { OutfitPicker } from '../../outfit-picker';
 import { isSameOutfit, useOutfitPlan } from '../../outfit-plan';
@@ -12,8 +13,8 @@ import { colors, layout } from '../../theme';
 import { wardrobe } from '../../wardrobe';
 
 const pairingNotes: Record<string, string> = {
-  A: 'The navy blazer adds structure for the career fair. The white Oxford and grey trousers keep the palette simple, and the blazer gives you a layer for the chilly trip there.',
-  B: 'The cream sweater brings warmth on a chilly day. Black trousers and brown loafers dress up the knit for the career fair.',
+  A: 'The navy blazer adds structure for the career fair. The white Oxford and grey trousers keep the palette simple.',
+  B: 'The cream sweater gives the outfit a softer look. Black trousers and brown loafers dress up the knit for the career fair.',
   C: 'The blue shirt and navy chinos create a coordinated base. White sneakers keep the look relaxed and comfortable for walking the fair.',
   D: 'The cream sweater adds warmth, navy chinos give the knit some structure, and white sneakers keep the combination casual.',
   E: 'The blue shirt adds color to the black trousers, while brown loafers bring a dressier finish to the smart casual look.',
@@ -47,7 +48,7 @@ function describePairing(items: string[]) {
   const shoes = pieces.find((piece) => piece.category === 'Shoes');
 
   if (layer && top) {
-    return `Wear the ${layer.name.toLowerCase()} over the ${top.name.toLowerCase()} for the chilly trip to the fair. You can take the outer layer off indoors.`;
+    return `Wear the ${layer.name.toLowerCase()} over the ${top.name.toLowerCase()} for an easy layer you can take off indoors.`;
   }
   if (bottom && shoes) {
     const finish = shoes.name === wardrobe.loafers.name ? 'a dressier finish' : 'a casual finish for walking the fair';
@@ -84,8 +85,11 @@ export default function OutfitDetails() {
 function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation; dressCode: DressCode }) {
   const [outfit, setOutfit] = useState(original);
   const [draft, setDraft] = useState<string[]>();
-  const { chosen, choose, flash, getFlashStatus } = useOutfitPlan();
+  const { chosen, choose, flash, getFlashStatus, planStatus, planError, saving, reloadPlan } = useOutfitPlan();
   const status = getFlashStatus(outfit);
+  const { current: weather, status: weatherStatus } = useCurrentWeather();
+  const coldWeather = weatherStatus === 'ready' && weather && weather.feelsLike < 50;
+  const layer = outfit.items.map((id) => wardrobe[id]).find((item) => item.category === 'Layers');
   const saved = isSameOutfit(chosen, outfit);
   const recommendation = recommendations[dressCode].find((entry) => isSameOutfit(entry, outfit));
   const pairingNote = (recommendation && pairingNotes[recommendation.id]) || describePairing(outfit.items);
@@ -118,10 +122,17 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
         ))}
       </View>
 
-      {pairingNote && (
+      {(pairingNote || coldWeather) && (
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>Why this works</Text>
-          <Text style={layout.supporting}>{pairingNote}</Text>
+          {pairingNote && <Text style={layout.supporting}>{pairingNote}</Text>}
+          {coldWeather && (
+            <Text style={layout.supporting}>
+              {layer
+                ? `It feels like ${weather.feelsLike}°F outside. The ${layer.name.toLowerCase()} adds a layer for the trip.`
+                : `It feels like ${weather.feelsLike}°F outside. Consider adding an outer layer for the trip.`}
+            </Text>
+          )}
         </View>
       )}
 
@@ -136,12 +147,19 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
         ) : <Text style={layout.supporting}>No hanger assigned to this outfit.</Text>}
       </View>
 
+      {planError && <Text accessibilityLiveRegion="polite" style={layout.supporting}>{planError}</Text>}
       {saved && <Text accessibilityLiveRegion="polite" style={styles.garmentName}>Saved to Plan</Text>}
       <View style={styles.actions}>
-        <Action label="Edit outfit" secondary onPress={() => setDraft(outfit.items)} />
-        {saved
-          ? <Action label="View Plan" onPress={() => router.navigate('/plan')} />
-          : <Action label="Confirm outfit" onPress={() => choose(outfit)} />}
+        <Action label="Edit outfit" secondary disabled={saving} onPress={() => setDraft(outfit.items)} />
+        {saved && <Action label="View Plan" onPress={() => router.navigate('/plan')} />}
+        {planStatus === 'error' && <Action label="Try again" onPress={reloadPlan} />}
+        {!saved && planStatus !== 'error' && (
+          <Action
+            label={saving ? 'Saving…' : planStatus === 'loading' ? 'Loading plan…' : 'Confirm outfit'}
+            disabled={saving || planStatus === 'loading'}
+            onPress={() => void choose(outfit, dressCode)}
+          />
+        )}
       </View>
 
       <OutfitPicker

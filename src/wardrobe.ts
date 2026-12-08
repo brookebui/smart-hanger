@@ -3,13 +3,14 @@ import type { ImageSourcePropType } from 'react-native';
 export const closetCategories = ['All', 'Tops', 'Bottoms', 'Layers'] as const;
 
 export type ClosetCategory = (typeof closetCategories)[number];
-export type WearStatus = 'recent' | 'rare';
+export type WearStatus = 'frequent' | 'rare';
 
 type WardrobeItem = {
   name: string;
   image: ImageSourcePropType;
   category: Exclude<ClosetCategory, 'All'> | 'Shoes';
   wear?: { status: WearStatus; label: string };
+  dirty?: boolean;
 };
 
 export const wardrobe: Record<string, WardrobeItem> = {
@@ -17,7 +18,7 @@ export const wardrobe: Record<string, WardrobeItem> = {
     name: 'Grey crewneck sweater',
     image: require('../assets/wardrobe/grey-crewneck.jpg'),
     category: 'Tops',
-    wear: { status: 'recent', label: 'Worn 2 days ago' },
+    wear: { status: 'frequent', label: 'Worn 2 days ago' },
   },
   'olive-overshirt': {
     name: 'Olive overshirt',
@@ -29,7 +30,8 @@ export const wardrobe: Record<string, WardrobeItem> = {
     name: 'Black jeans',
     image: require('../assets/wardrobe/black-jeans.jpg'),
     category: 'Bottoms',
-    wear: { status: 'recent', label: 'Worn yesterday' },
+    wear: { status: 'frequent', label: 'Worn yesterday' },
+    dirty: true,
   },
   'wide-leg-khakis': {
     name: 'Wide-leg khakis',
@@ -41,7 +43,7 @@ export const wardrobe: Record<string, WardrobeItem> = {
     name: 'Denim jacket',
     image: require('../assets/wardrobe/denim-jacket.jpg'),
     category: 'Layers',
-    wear: { status: 'recent', label: 'Worn 4 days ago' },
+    wear: { status: 'frequent', label: 'Worn 4 days ago' },
   },
   'rust-cardigan': {
     name: 'Rust knit cardigan',

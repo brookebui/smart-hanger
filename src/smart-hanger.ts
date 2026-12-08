@@ -12,8 +12,7 @@ export type OutfitRecommendation = {
 
 export const today = {
   date: 'Tuesday, December 1',
-  weather: { temperature: 41, condition: 'Drizzle', description: 'Colder than usual · drizzle' },
-  event: { name: 'Career Fair', time: 'Today, 2:00 PM', location: 'Indoors' },
+  event: { id: 'career-fair-2026-12-01', name: 'Career Fair', time: 'Today, 2:00 PM', location: 'Indoors' },
 };
 
 export const recommendations: Record<DressCode, OutfitRecommendation[]> = {

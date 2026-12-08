@@ -29,3 +29,13 @@ curl -i http://127.0.0.1:8787/api/hangers/flash \
 ```
 
 A successful response is `{"ok":true}`. To verify the request flow without hardware, run `node --test backend/server.test.mjs`.
+
+## Live weather
+
+Outfits and Closet share current conditions from [Open-Meteo](https://open-meteo.com/). The app defaults to Ann Arbor, Michigan. To use another location, add all three settings below to the project-root `.env.local` and restart Expo.
+
+```dotenv
+EXPO_PUBLIC_WEATHER_LOCATION=Ann Arbor, MI
+EXPO_PUBLIC_WEATHER_LATITUDE=42.2808
+EXPO_PUBLIC_WEATHER_LONGITUDE=-83.743
+```

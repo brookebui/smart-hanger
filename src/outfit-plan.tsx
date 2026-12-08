@@ -1,28 +1,30 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
-import { smartHanger, type DressCode, type OutfitRecommendation } from './smart-hanger';
+import { confirmOutfit, recordWornOutfit, type PlannedOutfit } from './outfit-plan-data';
+import { smartHanger, today, type DressCode, type OutfitRecommendation } from './smart-hanger';
+import { useSavedOutfitPlan } from './use-saved-outfit-plan';
 
 type FlashStatus = { outfit: OutfitRecommendation; pending: boolean; message: string };
 
 type OutfitReview = { outfit: OutfitRecommendation; dressCode: DressCode };
 
-export function isSameOutfit(first: OutfitRecommendation | undefined, second: OutfitRecommendation) {
-  return first?.id === second.id && first.items.length === second.items.length
-    && first.items.every((item) => second.items.includes(item));
-}
+export { isSameOutfit } from './outfit-plan-data';
 
-const OutfitPlan = createContext<{
+type SavedPlanState = Omit<ReturnType<typeof useSavedOutfitPlan>, 'savePlan'>;
+
+const OutfitPlan = createContext<SavedPlanState & {
   chosen: OutfitRecommendation | undefined;
-  choose: (outfit: OutfitRecommendation) => void;
+  choose: (outfit: OutfitRecommendation, dressCode: DressCode) => Promise<void>;
+  markWorn: (entry: PlannedOutfit) => Promise<void>;
   review: OutfitReview | undefined;
   setReview: (review: OutfitReview) => void;
   getFlashStatus: (outfit: OutfitRecommendation) => FlashStatus | undefined;
   flash: (outfit: OutfitRecommendation) => Promise<void>;
-  flashStatus: FlashStatus | undefined;
 } | null>(null);
 
 export function OutfitPlanProvider({ children }: { children: ReactNode }) {
-  const [chosen, setChosen] = useState<OutfitRecommendation>();
+  const { savePlan, ...savedPlan } = useSavedOutfitPlan();
+  const chosen = savedPlan.plan.planned.find(({ event }) => event.id === today.event.id)?.outfit;
   const [review, setReview] = useState<OutfitReview>();
   const [statuses, setStatuses] = useState<Record<string, FlashStatus>>({});
   const pending = useRef(new Set<OutfitRecommendation>());
@@ -57,12 +59,18 @@ export function OutfitPlanProvider({ children }: { children: ReactNode }) {
       : previous);
   }
 
-  function choose(outfit: OutfitRecommendation) {
-    setChosen(outfit);
+  function choose(outfit: OutfitRecommendation, dressCode: DressCode) {
+    const { id, name, location } = today.event;
+    const event = { id, name, location, date: today.date, time: today.event.time.replace(/^Today, /, '') };
+    return savePlan((plan) => confirmOutfit(plan, { event, outfit, dressCode }));
+  }
+
+  function markWorn(entry: PlannedOutfit) {
+    return savePlan((plan) => recordWornOutfit(plan, entry, new Date().toISOString()));
   }
 
   return (
-    <OutfitPlan.Provider value={{ chosen, choose, review, setReview, getFlashStatus, flash, flashStatus: chosen && getFlashStatus(chosen) }}>
+    <OutfitPlan.Provider value={{ ...savedPlan, chosen, choose, markWorn, review, setReview, getFlashStatus, flash }}>
       {children}
     </OutfitPlan.Provider>
   );

@@ -1,24 +1,70 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { today } from '../smart-hanger';
+import { useCurrentWeather } from '../current-weather';
+import { useOutfitPlan } from '../outfit-plan';
+import { recommendations } from '../smart-hanger';
 import { colors, layout } from '../theme';
-import { closetCategories, wardrobe, type ClosetCategory, type WearStatus } from '../wardrobe';
+import { closetCategories, wardrobe, type ClosetCategory } from '../wardrobe';
 
-const items = Object.entries(wardrobe);
+const featuredItemId = 'blazer';
+const items = Object.entries(wardrobe).sort(([first], [second]) =>
+  Number(second === featuredItemId) - Number(first === featuredItemId),
+);
 
-function WearLabel({ status, label }: { status: WearStatus; label: string }) {
+const suggestedItems = new Set(Object.values(recommendations).flatMap((outfits) => outfits.flatMap(({ items }) => items)));
+
+const tagStyle = {
+  Suggested: { backgroundColor: colors.paleBlue, color: '#0054AA' },
+  'Frequently worn': { backgroundColor: '#E0F5E8', color: '#14683C' },
+  'Rarely worn': { backgroundColor: '#FFF0DE', color: '#8D4300' },
+  Dirty: { backgroundColor: '#FBE6E9', color: '#A52343' },
+};
+
+type ClosetTag = keyof typeof tagStyle;
+
+function GarmentTag({ tag }: { tag: ClosetTag }) {
+  const { backgroundColor, color } = tagStyle[tag];
   return (
-    <View style={styles.wearLabel}>
-      <View style={[styles.dot, status === 'rare' && styles.rareDot]} />
-      <Text style={styles.wearText}>{label}</Text>
+    <View style={[styles.tag, { backgroundColor }]}>
+      <Text style={[styles.tagText, { color }]}>{tag}</Text>
     </View>
   );
 }
 
+const millisecondsPerDay = 24 * 60 * 60 * 1000;
+
+function wearDateLabel(wornAt: string, now: Date) {
+  const date = new Date(wornAt);
+  if (date.toDateString() === now.toDateString()) return 'Worn today';
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return 'Worn yesterday';
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return `Last worn ${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' })}`;
+}
+
 export default function Closet() {
+  const { current: weather, status: weatherStatus } = useCurrentWeather();
+  const { plan: { history } } = useOutfitPlan();
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(useCallback(() => { setNow(new Date()); }, []));
+  const wearByItem = useMemo(() => {
+    const wear = new Map<string, { lastWorn: string; recentDays: Set<string> }>();
+    const recentCutoff = now.getTime() - 30 * millisecondsPerDay;
+    for (const { outfit, wornAt } of history) {
+      const wornDate = new Date(wornAt);
+      for (const id of outfit.items) {
+        const item = wear.get(id) ?? { lastWorn: wornAt, recentDays: new Set<string>() };
+        if (wornDate.getTime() >= recentCutoff) item.recentDays.add(wornDate.toDateString());
+        wear.set(id, item);
+      }
+    }
+    return wear;
+  }, [history, now]);
   const [category, setCategory] = useState<ClosetCategory>('All');
   const [query, setQuery] = useState('');
   const searchTerms = query.trim().toLowerCase().split(/\s+/);
@@ -43,7 +89,9 @@ export default function Closet() {
           <View style={styles.header}>
             <View style={styles.titleRow}>
               <Text accessibilityRole="header" style={layout.heading}>Closet</Text>
-              <Text style={layout.supporting}>{today.weather.temperature}° {today.weather.condition}</Text>
+              {weather && weatherStatus === 'ready' && (
+                <Text style={[layout.supporting, styles.weather]}>{weather.temperature}°F · {weather.condition}</Text>
+              )}
             </View>
 
             <View style={styles.search}>
@@ -82,28 +130,39 @@ export default function Closet() {
               })}
             </View>
 
-            <View style={styles.legend}>
-              <WearLabel status="recent" label="Worn recently" />
-              <WearLabel status="rare" label="Rarely worn" />
-            </View>
           </View>
         )}
         ListEmptyComponent={<Text accessibilityLiveRegion="polite" style={layout.supporting}>No clothes match your search or category.</Text>}
-        renderItem={({ item: [, item] }) => (
-          <View style={styles.item}>
-            <View style={styles.photoFrame}>
-              <Image source={item.image} resizeMode="cover" style={styles.photo} />
+        renderItem={({ item: [id, item] }) => {
+          const wear = wearByItem.get(id);
+          const tags: ClosetTag[] = [];
+          if (suggestedItems.has(id)) tags.push('Suggested');
+          if ((wear?.recentDays.size ?? 0) >= 3 || item.wear?.status === 'frequent') {
+            tags.push('Frequently worn');
+          } else if (item.wear?.status === 'rare') {
+            tags.push('Rarely worn');
+          }
+          if (item.dirty) tags.push('Dirty');
+          const lastWorn = wear ? wearDateLabel(wear.lastWorn, now) : item.wear?.label;
+
+          return (
+            <View style={styles.item}>
+              <View style={styles.photoFrame}>
+                <Image source={item.image} resizeMode="cover" style={styles.photo} />
+              </View>
+              <Text style={styles.name}>{item.name}</Text>
+              <View style={styles.tags}>{tags.map((tag) => <GarmentTag key={tag} tag={tag} />)}</View>
+              {lastWorn && <Text style={styles.wearText}>{lastWorn}</Text>}
             </View>
-            <Text style={styles.name}>{item.name}</Text>
-            {item.wear && <WearLabel status={item.wear.status} label={item.wear.label} />}
-          </View>
-        )}
+          );
+        }}
       />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  weather: { flexShrink: 1, textAlign: 'right' },
   header: { gap: 16 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 49, borderRadius: 26, paddingHorizontal: 14, backgroundColor: '#E3E5EB' },
@@ -114,11 +173,10 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: colors.surface },
   segmentLabel: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   segmentLabelActive: { color: colors.ink, fontWeight: '700' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6 },
-  wearLabel: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  dot: { marginTop: 6, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.blue },
-  rareDot: { backgroundColor: '#E57A18' },
-  wearText: { flexShrink: 1, color: colors.muted, fontSize: 14, lineHeight: 20 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  tag: { maxWidth: '100%', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  tagText: { fontSize: 11, lineHeight: 15, fontWeight: '700' },
+  wearText: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   row: { justifyContent: 'space-between' },
   item: { width: '48.5%', gap: 6 },
   photoFrame: {

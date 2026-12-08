@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCurrentWeather } from '../../current-weather';
 import { Action, OutfitPhotos } from '../../outfit-controls';
 import { OutfitPicker } from '../../outfit-picker';
 import { isSameOutfit, useOutfitPlan } from '../../outfit-plan';
 import { dressCodes, recommendations, today, type DressCode, type OutfitRecommendation } from '../../smart-hanger';
 import { colors, layout } from '../../theme';
 import { describeOutfit } from '../../wardrobe';
+import { weatherLocation } from '../../weather';
 
 type OutfitDraft = {
   id: string;
@@ -19,7 +21,43 @@ type OutfitDraft = {
   original?: OutfitRecommendation;
 };
 
+const dateFormat: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+};
+
+function useLocalDate() {
+  const [date, setDate] = useState(() => new Date().toLocaleDateString(undefined, dateFormat));
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+
+    function update() {
+      clearTimeout(timer);
+      const now = new Date();
+      setDate(now.toLocaleDateString(undefined, dateFormat));
+      const nextDay = new Date(now);
+      nextDay.setHours(24, 0, 0, 0);
+      timer = setTimeout(update, nextDay.getTime() - now.getTime());
+    }
+
+    timer = setTimeout(update, 0);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') update();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+
+  return date;
+}
+
 export default function DayAtAGlance() {
+  const localDate = useLocalDate();
+  const { current: weather, status: weatherStatus, retry: retryWeather } = useCurrentWeather();
   const [dressCode, setDressCode] = useState<DressCode>('Business Casual');
   const [edits, setEdits] = useState<Record<string, OutfitRecommendation>>({});
   const [draft, setDraft] = useState<OutfitDraft>();
@@ -43,14 +81,32 @@ export default function DayAtAGlance() {
       <ScrollView contentContainerStyle={layout.page} showsVerticalScrollIndicator={false}>
         <View style={styles.greeting}>
           <Text accessibilityRole="header" style={layout.heading}>Welcome back</Text>
-          <Text style={layout.supporting}>{today.date}</Text>
+          <Text style={layout.supporting}>{localDate}</Text>
         </View>
 
         <LinearGradient colors={['#527398', '#364D69']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.weather}>
-          <Ionicons name="rainy-outline" color="#FFF" size={33} />
+          <Ionicons name={weather?.icon ?? 'cloud-outline'} color="#FFF" size={33} />
           <View style={styles.weatherCopy}>
-            <Text style={styles.temperature} accessibilityLabel={`${today.weather.temperature} degrees Fahrenheit`}>{today.weather.temperature}°</Text>
-            <Text style={styles.weatherDescription}>{today.weather.description}</Text>
+            <Text style={styles.weatherDescription}>{weatherLocation.name}</Text>
+            {weather && (
+              <>
+                <Text style={styles.temperature} accessibilityLabel={`${weather.temperature} degrees Fahrenheit`}>{weather.temperature}°F</Text>
+                <Text style={styles.weatherDescription}>{weather.condition} · Feels like {weather.feelsLike}°F</Text>
+              </>
+            )}
+            {weatherStatus === 'loading' && (
+              <Text accessibilityLiveRegion="polite" style={styles.weatherDescription}>{weather ? 'Updating weather…' : 'Loading weather…'}</Text>
+            )}
+            {weatherStatus === 'unavailable' && (
+              <>
+                <Text accessibilityLiveRegion="polite" style={styles.weatherDescription}>
+                  {weather ? 'Showing last available weather' : 'Weather unavailable'}
+                </Text>
+                <Pressable accessibilityRole="button" onPress={retryWeather}>
+                  <Text style={styles.weatherLink}>Try again</Text>
+                </Pressable>
+              </>
+            )}
           </View>
         </LinearGradient>
 
@@ -128,6 +184,7 @@ const styles = StyleSheet.create({
   weather: { flexDirection: 'row', alignItems: 'center', gap: 15, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 16 },
   weatherCopy: { flex: 1, gap: 2 },
   temperature: { color: '#FFF', fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
+  weatherLink: { color: '#FFF', fontSize: 13, textDecorationLine: 'underline', paddingVertical: 4 },
   weatherDescription: { color: '#F3F7FD', fontSize: 15, lineHeight: 20 },
   event: { gap: 2 },
   eventRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 12 },
