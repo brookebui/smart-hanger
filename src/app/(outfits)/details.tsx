@@ -110,7 +110,6 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
             >
               <View style={styles.photoFrame}>
                 <Image source={wardrobe[id].image} resizeMode="contain" style={styles.photo} />
-                <Ionicons name="chevron-forward" size={14} color={colors.muted} style={styles.garmentChevron} />
               </View>
               <Text style={styles.garmentName}>{wardrobe[id].name}</Text>
               <Text style={styles.garmentNote}>{wardrobe[id].detail}</Text>
@@ -213,7 +212,6 @@ const styles = StyleSheet.create({
   garments: { flexDirection: 'row', gap: 7 },
   garment: { flex: 1, minWidth: 0, gap: 4, backgroundColor: colors.surface, borderRadius: 16, padding: 7 },
   pressed: { opacity: 0.7 },
-  garmentChevron: { position: 'absolute', top: 0, right: 0 },
   photoFrame: { height: 88, alignItems: 'center', justifyContent: 'center' },
   photo: { width: '100%', maxWidth: 104, height: '100%' },
   garmentName: { color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: '700' },

@@ -12,7 +12,7 @@ export type OutfitRecommendation = {
 
 export const today = {
   date: 'Tuesday, December 1',
-  event: { id: 'career-fair-2026-12-01', name: 'Career Fair', time: 'Today, 2:00 PM', location: 'Indoors' },
+  event: { id: 'career-fair-2026-12-01', name: 'Career Fair', dressCode: 'Business Casual' as const, time: 'Today, 2:00 PM', location: 'Indoors' },
 };
 
 export const recommendations: Record<DressCode, OutfitRecommendation[]> = {

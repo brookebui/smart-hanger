@@ -10,6 +10,12 @@ export const colors = {
   neutral: '#EDEFF3',
 };
 
+export const slateGradient = {
+  colors: ['#527398', '#364D69'] as const,
+  start: { x: 0, y: 0 },
+  end: { x: 1, y: 1 },
+};
+
 export const layout = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   page: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 24, gap: 18 },

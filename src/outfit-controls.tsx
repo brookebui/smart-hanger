@@ -28,9 +28,9 @@ export function OutfitPhotos({ items, onSelect }: { items: string[]; onSelect: (
           accessibilityLabel={wardrobe[id].name}
           accessibilityHint="Opens garment details"
           onPress={() => onSelect(id)}
-          style={({ pressed }) => [pressed && styles.pressed]}
+          style={({ pressed }) => [styles.photoTile, pressed && styles.pressed]}
         >
-          <Image source={wardrobe[id].image} style={styles.photo} />
+          <Image source={wardrobe[id].image} resizeMode="cover" style={styles.photo} />
         </Pressable>
       ))}
     </View>
@@ -44,5 +44,6 @@ const styles = StyleSheet.create({
   label: { color: '#FFF', fontSize: 15, fontWeight: '700', textAlign: 'center' },
   secondaryLabel: { color: colors.blue },
   photos: { flexDirection: 'row', gap: 6 },
-  photo: { width: 53, height: 53, borderRadius: 12, backgroundColor: colors.neutral },
+  photoTile: { flex: 1, minWidth: 0, aspectRatio: 1, borderRadius: 12, overflow: 'hidden' },
+  photo: { width: '100%', height: '100%' },
 });
