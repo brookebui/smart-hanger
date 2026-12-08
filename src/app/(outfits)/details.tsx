@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCurrentWeather } from '../../current-weather';
+import { useGarmentDetails } from '../../garment-details';
 import { Action } from '../../outfit-controls';
 import { OutfitPicker } from '../../outfit-picker';
 import { isSameOutfit, useOutfitPlan } from '../../outfit-plan';
@@ -20,24 +21,6 @@ const pairingNotes: Record<string, string> = {
   E: 'The blue shirt brings color to black trousers, and brown loafers give the look a dressier finish.',
   F: 'The white Oxford brightens the dark tailored pieces for a formal look.',
   G: 'Brown loafers warm up the cool tones of the tailored blazer and trousers.',
-};
-
-const garmentNotes: Record<string, string> = {
-  'grey-crewneck': 'Soft knit',
-  'olive-overshirt': 'Light layer',
-  'black-jeans': 'Dark denim',
-  'wide-leg-khakis': 'Relaxed fit',
-  'denim-jacket': 'Structured layer',
-  'rust-cardigan': 'Warm knit',
-  blazer: 'Tailored layer',
-  oxford: 'Crisp collar',
-  'grey-trousers': 'Tailored fit',
-  sweater: 'Soft knit',
-  'black-trousers': 'Tailored fit',
-  loafers: 'Dressy shoe',
-  'blue-shirt': 'Collared top',
-  chinos: 'Smart casual',
-  sneakers: 'Casual shoe',
 };
 
 function describePairing(items: string[]) {
@@ -83,6 +66,7 @@ export default function OutfitDetails() {
 }
 
 function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation; dressCode: DressCode }) {
+  const openGarment = useGarmentDetails();
   const [outfit, setOutfit] = useState(original);
   const [draft, setDraft] = useState<string[]>();
   const { chosen, choose, flash, getFlashStatus, planStatus, planError, saving, reloadPlan } = useOutfitPlan();
@@ -117,13 +101,20 @@ function Review({ outfit: original, dressCode }: { outfit: OutfitRecommendation;
 
         <View style={styles.garments}>
           {outfit.items.map((id) => (
-            <View key={id} style={styles.garment}>
+            <Pressable
+              key={id}
+              accessibilityRole="button"
+              accessibilityHint="Opens garment details"
+              onPress={() => openGarment(id)}
+              style={({ pressed }) => [styles.garment, pressed && styles.pressed]}
+            >
               <View style={styles.photoFrame}>
                 <Image source={wardrobe[id].image} resizeMode="contain" style={styles.photo} />
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} style={styles.garmentChevron} />
               </View>
               <Text style={styles.garmentName}>{wardrobe[id].name}</Text>
-              <Text style={styles.garmentNote}>{garmentNotes[id]}</Text>
-            </View>
+              <Text style={styles.garmentNote}>{wardrobe[id].detail}</Text>
+            </Pressable>
           ))}
         </View>
 
@@ -221,6 +212,8 @@ const styles = StyleSheet.create({
   },
   garments: { flexDirection: 'row', gap: 7 },
   garment: { flex: 1, minWidth: 0, gap: 4, backgroundColor: colors.surface, borderRadius: 16, padding: 7 },
+  pressed: { opacity: 0.7 },
+  garmentChevron: { position: 'absolute', top: 0, right: 0 },
   photoFrame: { height: 88, alignItems: 'center', justifyContent: 'center' },
   photo: { width: '100%', maxWidth: 104, height: '100%' },
   garmentName: { color: colors.ink, fontSize: 12, lineHeight: 16, fontWeight: '700' },

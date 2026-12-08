@@ -18,10 +18,21 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
   );
 }
 
-export function OutfitPhotos({ items }: { items: string[] }) {
+export function OutfitPhotos({ items, onSelect }: { items: string[]; onSelect: (id: string) => void }) {
   return (
-    <View style={styles.photos} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {items.map((id) => <Image key={id} source={wardrobe[id].image} style={styles.photo} />)}
+    <View style={styles.photos}>
+      {items.map((id) => (
+        <Pressable
+          key={id}
+          accessibilityRole="button"
+          accessibilityLabel={wardrobe[id].name}
+          accessibilityHint="Opens garment details"
+          onPress={() => onSelect(id)}
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Image source={wardrobe[id].image} style={styles.photo} />
+        </Pressable>
+      ))}
     </View>
   );
 }

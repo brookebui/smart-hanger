@@ -1,19 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useGarmentDetails } from '../garment-details';
 import { Action } from '../outfit-controls';
 import { useOutfitPlan } from '../outfit-plan';
 import { colors, layout } from '../theme';
-import { describeOutfit, wardrobe } from '../wardrobe';
+import { wardrobe } from '../wardrobe';
 
 function GarmentStrip({ items, compact = false }: { items: string[]; compact?: boolean }) {
+  const openGarment = useGarmentDetails();
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={describeOutfit(items)} style={styles.garments}>
+    <View style={styles.garments}>
       {items.map((id) => (
-        <View key={id} style={[styles.garmentFrame, compact && styles.compactGarment]}>
+        <Pressable
+          key={id}
+          accessibilityRole="button"
+          accessibilityLabel={wardrobe[id].name}
+          accessibilityHint="Opens garment details"
+          onPress={() => openGarment(id)}
+          style={({ pressed }) => [styles.garmentFrame, compact && styles.compactGarment, pressed && styles.garmentPressed]}
+        >
           <Image source={wardrobe[id].image} style={styles.garmentPhoto} />
-        </View>
+        </Pressable>
       ))}
     </View>
   );
@@ -125,6 +134,7 @@ const styles = StyleSheet.create({
     flex: 1, maxHeight: 140, aspectRatio: 0.9, borderRadius: 14,
     overflow: 'hidden', backgroundColor: colors.neutral,
   },
+  garmentPressed: { opacity: 0.7 },
   compactGarment: { flex: 0, width: 50, aspectRatio: 1, borderRadius: 9 },
   garmentPhoto: { width: '100%', height: '100%' },
   actions: { flexDirection: 'row', gap: 8 },

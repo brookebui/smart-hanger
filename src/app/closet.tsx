@@ -5,6 +5,7 @@ import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCurrentWeather } from '../current-weather';
+import { useGarmentDetails } from '../garment-details';
 import { useOutfitPlan } from '../outfit-plan';
 import { recommendations } from '../smart-hanger';
 import { colors, layout } from '../theme';
@@ -48,6 +49,7 @@ function wearDateLabel(wornAt: string, now: Date) {
 }
 
 export default function Closet() {
+  const openGarment = useGarmentDetails();
   const { current: weather, status: weatherStatus } = useCurrentWeather();
   const { plan: { history } } = useOutfitPlan();
   const [now, setNow] = useState(() => new Date());
@@ -146,14 +148,22 @@ export default function Closet() {
           const lastWorn = wear ? wearDateLabel(wear.lastWorn, now) : item.wear?.label;
 
           return (
-            <View style={styles.item}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Opens garment details"
+              onPress={() => openGarment(id)}
+              style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+            >
               <View style={styles.photoFrame}>
                 <Image source={item.image} resizeMode="cover" style={styles.photo} />
               </View>
-              <Text style={styles.name}>{item.name}</Text>
+              <View style={styles.itemHeading}>
+                <Text style={styles.name}>{item.name}</Text>
+                <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+              </View>
               <View style={styles.tags}>{tags.map((tag) => <GarmentTag key={tag} tag={tag} />)}</View>
               {lastWorn && <Text style={styles.wearText}>{lastWorn}</Text>}
-            </View>
+            </Pressable>
           );
         }}
       />
@@ -188,5 +198,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral,
   },
   photo: { width: '100%', height: '100%' },
-  name: { color: colors.ink, fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
+  itemHeading: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 3 },
+  name: { flexShrink: 1, color: colors.ink, fontSize: 16, lineHeight: 21, fontWeight: '700' },
 });

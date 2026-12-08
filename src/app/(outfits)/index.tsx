@@ -6,6 +6,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useCurrentWeather } from '../../current-weather';
+import { useGarmentDetails } from '../../garment-details';
 import { Action, OutfitPhotos } from '../../outfit-controls';
 import { OutfitPicker } from '../../outfit-picker';
 import { isSameOutfit, useOutfitPlan } from '../../outfit-plan';
@@ -56,6 +57,7 @@ function useLocalDate() {
 }
 
 export default function DayAtAGlance() {
+  const openGarment = useGarmentDetails();
   const localDate = useLocalDate();
   const { current: weather, status: weatherStatus, retry: retryWeather } = useCurrentWeather();
   const [dressCode, setDressCode] = useState<DressCode>('Business Casual');
@@ -145,7 +147,7 @@ export default function DayAtAGlance() {
                   <Text style={[styles.badge, highlighted && styles.savedBadge]}>{badge}</Text>
                 </View>
                 <View style={styles.cardBody}>
-                  <OutfitPhotos items={outfit.items} />
+                  <OutfitPhotos items={outfit.items} onSelect={openGarment} />
                   <Text style={styles.itemNames}>{describeOutfit(outfit.items)}</Text>
                 </View>
                 <View style={styles.actions}>

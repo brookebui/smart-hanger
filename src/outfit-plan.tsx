@@ -4,7 +4,7 @@ import { confirmOutfit, recordWornOutfit, type PlannedOutfit } from './outfit-pl
 import { smartHanger, today, type DressCode, type OutfitRecommendation } from './smart-hanger';
 import { useSavedOutfitPlan } from './use-saved-outfit-plan';
 
-type FlashStatus = { outfit: OutfitRecommendation; pending: boolean; message: string };
+type FlashStatus = { pending: boolean; message: string };
 
 type OutfitReview = { outfit: OutfitRecommendation; dressCode: DressCode };
 
@@ -19,6 +19,8 @@ const OutfitPlan = createContext<SavedPlanState & {
   review: OutfitReview | undefined;
   setReview: (review: OutfitReview) => void;
   getFlashStatus: (outfit: OutfitRecommendation) => FlashStatus | undefined;
+  getHangerStatus: (hangerId: string | undefined) => FlashStatus | undefined;
+  flashGarment: (hangerId: string) => Promise<void>;
   flash: (outfit: OutfitRecommendation) => Promise<void>;
 } | null>(null);
 
@@ -27,36 +29,46 @@ export function OutfitPlanProvider({ children }: { children: ReactNode }) {
   const chosen = savedPlan.plan.planned.find(({ event }) => event.id === today.event.id)?.outfit;
   const [review, setReview] = useState<OutfitReview>();
   const [statuses, setStatuses] = useState<Record<string, FlashStatus>>({});
-  const pending = useRef(new Set<OutfitRecommendation>());
-  function getFlashStatus(outfit: OutfitRecommendation) {
-    const status = statuses[outfit.id];
-    return status?.outfit === outfit ? status : undefined;
+  const pending = useRef(new Set<string>());
+
+  function getHangerStatus(hangerId: string | undefined) {
+    return hangerId ? statuses[hangerId] : undefined;
   }
 
-  async function flash(outfit: OutfitRecommendation) {
-    if (!outfit.hangerId || pending.current.has(outfit)) return;
-    pending.current.add(outfit);
+  function getFlashStatus(outfit: OutfitRecommendation) {
+    return getHangerStatus(outfit.hangerId);
+  }
+
+  async function sendFlash(hangerId: string | undefined, demoIfUnconfigured = false) {
+    if (!hangerId || pending.current.has(hangerId)) return;
+    pending.current.add(hangerId);
     setStatuses((previous) => ({
       ...previous,
-      [outfit.id]: { outfit, pending: true, message: 'Sending signal to the hanger…' },
+      [hangerId]: { pending: true, message: 'Sending signal to the hanger…' },
     }));
 
     let message;
     try {
-      const result = await smartHanger.locateHanger(outfit.hangerId);
+      const result = await smartHanger.locateHanger(hangerId, demoIfUnconfigured);
       message = result === 'demo'
-        ? `Demo: the light on ${outfit.hangerId} would flash.`
-        : `Light signal sent to ${outfit.hangerId}.`;
+        ? `Demo: the light on ${hangerId} would flash.`
+        : `Light signal sent to ${hangerId}.`;
     } catch (error) {
       message = error instanceof Error && error.name === 'Error'
         ? error.message
         : 'Could not contact the hanger. Check the connection and try again.';
     } finally {
-      pending.current.delete(outfit);
+      pending.current.delete(hangerId);
     }
-    setStatuses((previous) => previous[outfit.id]?.outfit === outfit
-      ? { ...previous, [outfit.id]: { outfit, pending: false, message } }
-      : previous);
+    setStatuses((previous) => ({ ...previous, [hangerId]: { pending: false, message } }));
+  }
+
+  function flash(outfit: OutfitRecommendation) {
+    return sendFlash(outfit.hangerId);
+  }
+
+  function flashGarment(hangerId: string) {
+    return sendFlash(hangerId, true);
   }
 
   function choose(outfit: OutfitRecommendation, dressCode: DressCode) {
@@ -70,7 +82,7 @@ export function OutfitPlanProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <OutfitPlan.Provider value={{ ...savedPlan, chosen, choose, markWorn, review, setReview, getFlashStatus, flash }}>
+    <OutfitPlan.Provider value={{ ...savedPlan, chosen, choose, markWorn, review, setReview, getFlashStatus, getHangerStatus, flash, flashGarment }}>
       {children}
     </OutfitPlan.Provider>
   );

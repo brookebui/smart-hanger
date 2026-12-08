@@ -32,13 +32,13 @@ export const recommendations: Record<DressCode, OutfitRecommendation[]> = {
 };
 
 export interface SmartHangerService {
-  locateHanger(hangerId: string): Promise<'sent' | 'demo'>;
+  locateHanger(hangerId: string, demoIfUnconfigured?: boolean): Promise<'sent' | 'demo'>;
 }
 
 const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, '');
 
 export const smartHanger: SmartHangerService = {
-  async locateHanger(hangerId) {
+  async locateHanger(hangerId, demoIfUnconfigured = false) {
     if (!backendUrl) return 'demo';
 
     const controller = new AbortController();
@@ -51,6 +51,8 @@ export const smartHanger: SmartHangerService = {
         signal: controller.signal,
       });
       const result = await response.json();
+      // The backend rejects a valid, unmapped hanger ID with 400 before calling Particle.
+      if (demoIfUnconfigured && response.status === 400) return 'demo';
       if (response.ok && result?.ok === true) return 'sent';
       throw new Error(typeof result?.error === 'string' ? result.error : 'The display command failed.');
     } finally {
